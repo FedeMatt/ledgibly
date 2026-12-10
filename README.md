@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <a href="https://pypi.org/project/ledgibly/"><img src="https://img.shields.io/pypi/v/ledgibly.svg?logo=pypi" alt="PyPI version" /></a>
+  <a href="https://crates.io/crates/ledgibly"><img src="https://img.shields.io/crates/v/ledgibly.svg?logo=rust" alt="crates.io version" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license" /></a>
 </p>
 
@@ -42,13 +42,21 @@
 
 # How to use this project?
 
-Default case: Cursor, one ledger, a few skills. Other harnesses use the same hub; see [docs/02-harnesses.md](docs/02-harnesses.md). If you have a coding agent, use it as the interface: the skills say when to add a row; `scripts/ledger_check.py` says when the table is wrong. Optional modules (`figma`, `source-docs`, `python-uv`, `formatter`, `database-design`, `rtk`, `claude`, `copilot`) are overlays, not the default.
+Default case: Cursor, one ledger, a few skills. Other harnesses use the same hub; see [docs/02-harnesses.md](docs/02-harnesses.md). If you have a coding agent, use it as the interface: the skills say when to add a row; `ledgibly check` says when the table is wrong. Optional modules (`figma`, `source-docs`, `python-uv`, `formatter`, `database-design`, `rtk`) and harness adapters (`claude`, `copilot`) are overlays, not the default.
 
 ## Start here
 
+Install without cloning (pick one):
+
 ```sh
-uv tool install ledgibly
-# pipx install ledgibly
+cargo binstall ledgibly
+# cargo install ledgibly
+# or download a binary from GitHub Releases
+```
+
+Then:
+
+```sh
 ledgibly install-skills
 ```
 
@@ -60,13 +68,14 @@ Then bootstrap a new repo:
 ledgibly init /path/to/new-repo \
   --name MyApp \
   --prefixes "ART FE BE DOC QA" \
-  --verify "cd frontend && npm test" \
-  --with figma,source-docs,python-uv,formatter,database-design,rtk,claude,copilot
+  --verify "ledgibly check" \
+  --with figma,source-docs,python-uv,formatter,database-design,rtk \
+  --harness claude,copilot
 ```
 
-`--with` is optional. `ledgibly init` refuses to overwrite existing files. It copies `template/`, overlays modules, and replaces `{{PROJECT}}` / `{{PREFIXES}}` / `{{VERIFY}}` / `{{DATE}}` only in those copied files. Bare init is the Cursor adapter: `.cursor/rules/ponytail.mdc` and `.agents/skills`. `--with claude` adds `CLAUDE.md` and `.claude/skills` → `.agents/skills`. `--with copilot` adds `.github/copilot-instructions.md`. Init prints remaining `<fill me>` lines. Seed rows use `ART-`; if `--prefixes` omits `ART`, init prepends it. The target gets a copied stdlib `scripts/ledger_check.py` and does not depend on the `ledgibly` package at runtime.
+`--with` and `--harness` are optional. `--with` is workflow modules; `--harness` is adapters (`claude`, `copilot`). For compatibility, harness names are also accepted in `--with`. `ledgibly init` refuses to overwrite existing files. It copies `template/`, overlays modules, and replaces `{{PROJECT}}` / `{{PREFIXES}}` / `{{PREFIX}}` / `{{VERIFY}}` / `{{DATE}}` only in those copied files. Bare init is the Cursor adapter: `.cursor/rules/ponytail.mdc` and `.agents/skills`. `--harness claude` adds `CLAUDE.md` and `.claude/skills` → `.agents/skills`. `--harness copilot` adds `.github/copilot-instructions.md`. Init prints remaining `<fill me>` lines. Seed rows use the first ID prefix (default `ART`).
 
-Fill the Agent profile (docs map, pre-checks, Review trace), then start from the first `pending` row.
+Fill the Agent profile (verify, review, any module blocks), then start from the first `pending` row.
 
 ### From source (kit development)
 
@@ -88,7 +97,7 @@ Four files, four jobs. The ledger is the only status source.
 | `docs/` | How the system works. Cite task IDs; never restate status | Behavior or structure changes |
 | `README.md` | Install and run | Those steps change |
 
-Skills read **only** the `## Agent profile` section of `AGENTS.md` for per-repo facts.
+Skills read **only** the `## Agent profile` section of `AGENTS.md` for per-repo facts. Path/vocabulary defaults live in the keep-implementation-ledger skill; the profile overrides only what differs.
 
 | Skill | When |
 |---|---|
@@ -101,35 +110,32 @@ Repo-local skills (python-uv, source-docs, database-design) land in the target's
 ## What a new repo gets
 
 ```
-AGENTS.md                         Agent profile (Ledger + Review)
+AGENTS.md                         Agent profile (Ledger + Review; overrides only)
 plan.md                           Product, architecture, policy, out of scope
 implementation_ledger.md          Tasks table, environment evidence, milestones, UTC log
-implementation_ledger_archive.md  Verbatim overflow
 README.md                         Install and run
 docs/README.md                    Chapter index
 docs/01-architecture.md           First chapter
 .cursor/rules/ponytail.mdc        Lazy-senior-dev ladder (Cursor adapter)
 .agents/skills/                   Project skills (modules add more)
-CLAUDE.md                         Claude adapter (`--with claude`)
+CLAUDE.md                         Claude adapter (`--harness claude`)
 .claude/skills -> ../.agents/skills
-.github/copilot-instructions.md   Copilot adapter (`--with copilot`)
-scripts/ledger_check.py           Structural checks
+.github/copilot-instructions.md   Copilot adapter (`--harness copilot`)
 ```
 
 Numbered docs chapters use `[Index](README.md) · [ledger](...)`. Cite IDs inline. Do **not** keep a `Tasks:` header list or a coverage table; `rg -l '<ID>' docs/` and the checker cover that.
 
-Statuses, cell budgets, and `ledger_check.py` errors and warnings: [docs/01-framework.md](docs/01-framework.md).
+Statuses, cell budgets, and `ledgibly check` errors and warnings: [docs/01-framework.md](docs/01-framework.md).
 
 ```sh
-python3 scripts/ledger_check.py
+ledgibly check
 ```
 
 ## Development of this kit
 
 ```sh
-cargo test
-bash tests/selftest.sh
-python3 template/scripts/ledger_check.py
+cargo test --locked
+cargo run -- check
 ```
 
 Status: [`implementation_ledger.md`](implementation_ledger.md). Scope: [`plan.md`](plan.md).

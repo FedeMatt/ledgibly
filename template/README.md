@@ -18,6 +18,4 @@ Verify:
 {{VERIFY}}
 ```
 
-If `scripts/ledger_check.py` exists, run it too.
-
 Do not commit or push unless asked.

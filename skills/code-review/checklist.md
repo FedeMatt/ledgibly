@@ -8,7 +8,7 @@
 - [ ] Exclusions from the Review block honored
 - [ ] Correctness traced along the Review trace path
 - [ ] Safety, data integrity, portability, source fidelity, maintainability, hygiene
-- [ ] Profile verify commands run; ledger_check.py run if present
+- [ ] Profile verify commands run; `ledgibly check` run when the ledger may have changed
 - [ ] Findings: severity, file:line, failure mode, smallest fix
 - [ ] Verified defects separated from test gaps and future-scope items
 ```

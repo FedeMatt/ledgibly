@@ -5,7 +5,7 @@ description: Keep a repo's plan, implementation ledger (task table + UTC log), d
 
 # Keep the implementation ledger
 
-Per-repo facts (paths, ID prefixes, verify commands, vocabulary, docs map, picking rules) live in the `## Agent profile` section of the repo's AGENTS.md. Read it first. If there is no profile or no ledger, bootstrap both from [reference.md](reference.md) before writing code. Prefer `ledgibly init` from the Ledgibly kit when that tool is available.
+Per-repo facts live in the `## Agent profile` section of the repo's AGENTS.md. Read it first. Defaults (paths, vocabulary, docs map, picking, archive threshold) are in [reference.md](reference.md); the profile overrides only what differs. If there is no profile or no ledger, bootstrap both from [reference.md](reference.md) before writing code. Prefer `ledgibly init` from the Ledgibly kit when that tool is available.
 
 ## Document roles
 
@@ -56,7 +56,7 @@ Narrative belongs in the log, not in cells.
 
 ## After changing code
 
-1. Run the profile's verify commands. Do not run commands the profile marks as not required. If `scripts/ledger_check.py` exists, run it too (`python3 scripts/ledger_check.py`).
+1. Run the profile's verify commands. Do not run commands the profile marks as not required. Also run `ledgibly check` when the ledger may have changed.
 2. Update the row: status and evidence.
 3. Add one log entry, newest first, directly under the log heading (format in [reference.md](reference.md)). One entry per completed or blocked task; write a "started" entry only when work spans sessions.
 4. Update only the docs the change actually affects. Cite the ID inline. Add a docs task ID when a new topic needs its own page.

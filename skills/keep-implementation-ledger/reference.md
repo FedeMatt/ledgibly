@@ -30,7 +30,7 @@ wc -c <ledger>
 rg -l 'FE-092' docs/
 
 # Structural check
-python3 scripts/ledger_check.py
+ledgibly check
 ```
 
 ## Ledger skeleton
@@ -105,21 +105,26 @@ Moved verbatim from [implementation_ledger.md](implementation_ledger.md). Status
 
 In the row, replace the trimmed text with `detail: [archive](implementation_ledger_archive.md#fe-012)`.
 
+## Defaults (unless the profile overrides)
+
+- Paths: `plan.md`, `implementation_ledger.md`, `implementation_ledger_archive.md`, `docs/README.md`, `README.md`
+- Archive threshold: 100 KB
+- Vocabulary: **in the repo** (exists here) / **not built** (pending)
+- Docs map: cite IDs inline; coverage is `rg -l '<ID>' docs/`
+- Picking: first `pending` row whose dependencies are `done`
+- Checker: `ledgibly check`
+
 ## Agent profile (AGENTS.md section)
 
-Omit lines that do not apply. Skills read only this section for per-repo facts.
+Omit lines that match the defaults. Skills read only this section for per-repo facts.
 
 ```markdown
 ## Agent profile
 
 Ledger
-- plan `plan.md`; ledger `implementation_ledger.md` (Tasks table, "Chronological UTC Log"); archive `implementation_ledger_archive.md`; docs `docs/README.md`; run guide `README.md`
-- ID prefixes: ART FE BE DOC QA; archive threshold 100 KB
-- verify: `npm test`; `uv run pytest`; `python3 scripts/ledger_check.py`. Not required: <slow or unavailable commands>
-- vocabulary: **in the repo** (exists here) / **not built** (pending)
-- docs map: cite IDs inline; coverage is `rg -l '<ID>' docs/`
+- ID prefixes: ART FE BE DOC QA
+- verify: `npm test`; `uv run pytest`; `ledgibly check`. Not required: <slow or unavailable commands>
 - pre-checks: <area> -> <skill>
-- picking: <project-specific rule for choosing the next task>
 
 Review
 - exclude: <generated output, vendored deps, lockfiles, local databases>

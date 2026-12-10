@@ -6,8 +6,8 @@ Living task list. Scope: [plan.md](plan.md). Statuses: `pending`, `in_progress`,
 
 | ID | Description | Dependencies | Status | Acceptance condition | Evidence |
 |---|---|---|---|---|---|
-| ART-001 | Approve product and architecture baseline | | pending | plan.md and AGENTS.md have no `<fill me>` | |
-| ART-002 | Operational implementation ledger | ART-001 | done | Ledger has Tasks table, UTC log, and checker passes | implementation_ledger.md; `python3 scripts/ledger_check.py`; log {{DATE}} |
+| {{PREFIX}}-001 | Approve product and architecture baseline | | pending | plan.md and AGENTS.md have no `<fill me>` | |
+| {{PREFIX}}-002 | Operational implementation ledger | | done | Ledger has Tasks table, UTC log, and checker passes | implementation_ledger.md; `ledgibly check`; log {{DATE}} |
 
 ## Environment evidence
 
@@ -17,15 +17,15 @@ Multi-host or multi-OS notes live here as `### <ID>` subsections, not in the tab
 
 | Gate | Tasks |
 |---|---|
-| 1. Approved plan | ART-001 |
-| 2. Operational ledger | ART-002 |
+| 1. Approved plan | {{PREFIX}}-001 |
+| 2. Operational ledger | {{PREFIX}}-002 |
 
 ## Chronological UTC Log
 
 Newest first. Older entries: [archive](implementation_ledger_archive.md).
 
-### {{DATE}} — Operational ledger bootstrapped (ART-002)
+### {{DATE}} — Operational ledger bootstrapped ({{PREFIX}}-002)
 
-- Seeded ART-001 and ART-002 from Ledgibly `ledgibly init`.
-- Checker: `python3 scripts/ledger_check.py`.
+- Seeded {{PREFIX}}-001 and {{PREFIX}}-002 from Ledgibly `ledgibly init`.
+- Checker: `ledgibly check`.
 - Next: fill `<fill me>` lines in `AGENTS.md` and `plan.md`, then add product rows.

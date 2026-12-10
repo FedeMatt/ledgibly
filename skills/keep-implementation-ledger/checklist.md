@@ -8,7 +8,7 @@
 - [ ] Profile pre-checks run for the touched areas
 - [ ] Row in_progress while working
 - [ ] Profile verify commands passed (not-required commands skipped)
-- [ ] scripts/ledger_check.py passed if present
+- [ ] `ledgibly check` passed
 - [ ] Row status + evidence updated within cell budgets
 - [ ] done has paths + passing commands; no done row flipped back
 - [ ] One newest-first log entry with a `date -u` timestamp

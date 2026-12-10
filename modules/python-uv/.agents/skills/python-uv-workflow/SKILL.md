@@ -9,7 +9,7 @@ description: Standardizes Python operations using the uv package manager for spe
 - Use `uv run -c "..."` for quick one-liners.
 - If an operation requires a specific tool (like Ruff or Black), use `uvx <tool>` to run it in a temporary, isolated environment.
 
-`scripts/ledger_check.py` is stdlib-only; `python3 scripts/ledger_check.py` is fine.
+Ledger structural checks use `ledgibly check` (Rust CLI), not Python.
 
 ## Python project management
 

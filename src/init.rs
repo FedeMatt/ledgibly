@@ -4,11 +4,22 @@ use std::io;
 use std::path::{Path, PathBuf};
 use time::{format_description::well_known::Rfc3339, OffsetDateTime};
 
+const HARNESS_MODULES: &[&str] = &["claude", "copilot"];
+const WORKFLOW_MODULES: &[&str] = &[
+    "figma",
+    "source-docs",
+    "python-uv",
+    "formatter",
+    "database-design",
+    "rtk",
+];
+
 pub struct InitOptions {
     pub target: PathBuf,
     pub name: Option<String>,
     pub prefixes: String,
     pub verify: String,
+    pub harness: Option<String>,
     pub with: Option<String>,
 }
 
@@ -31,8 +42,13 @@ pub fn run(opts: InitOptions) -> Result<(), Box<dyn std::error::Error>> {
             .unwrap_or_else(|| "project".to_string())
     });
 
-    let prefixes = ensure_art_prefix(&opts.prefixes);
-    let modules = parse_modules(opts.with.as_deref())?;
+    let prefixes = opts
+        .prefixes
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    let seed = first_prefix(&prefixes);
+    let modules = parse_modules(opts.harness.as_deref(), opts.with.as_deref())?;
 
     let mut existing = Vec::new();
     collect_conflicts(&target, template_rel_paths(), &mut existing);
@@ -68,12 +84,12 @@ pub fn run(opts: InitOptions) -> Result<(), Box<dyn std::error::Error>> {
     let date = OffsetDateTime::now_utc()
         .format(&Rfc3339)
         .unwrap_or_else(|_| "1970-01-01T00:00:00Z".to_string());
-    // Rfc3339 may include fractional seconds; match bash `date -u +%Y-%m-%dT%H:%M:%SZ`.
     let date = truncate_rfc3339_seconds(&date);
 
     let repl = [
         ("{{PROJECT}}", name.as_str()),
         ("{{PREFIXES}}", prefixes.as_str()),
+        ("{{PREFIX}}", seed.as_str()),
         ("{{VERIFY}}", opts.verify.as_str()),
         ("{{DATE}}", date.as_str()),
     ];
@@ -82,7 +98,6 @@ pub fn run(opts: InitOptions) -> Result<(), Box<dyn std::error::Error>> {
     }
 
     append_docs_index(&target)?;
-    make_checker_executable(&target.join("scripts/ledger_check.py"))?;
     link_hub_skills(&target, modules.iter().any(|m| m == "claude"))?;
 
     println!("ledgibly: created {} ({})", target.display(), name);
@@ -92,20 +107,15 @@ pub fn run(opts: InitOptions) -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-pub fn ensure_art_prefix(prefixes: &str) -> String {
-    let parts: Vec<&str> = prefixes.split_whitespace().collect();
-    if parts.contains(&"ART") {
-        parts.join(" ")
-    } else {
-        let mut out = Vec::with_capacity(parts.len() + 1);
-        out.push("ART");
-        out.extend(parts);
-        out.join(" ")
-    }
+pub fn first_prefix(prefixes: &str) -> String {
+    prefixes
+        .split_whitespace()
+        .next()
+        .unwrap_or("ART")
+        .to_string()
 }
 
 fn truncate_rfc3339_seconds(s: &str) -> String {
-    // 2026-11-08T07:13:46.123456789Z -> 2026-11-08T07:13:46Z
     if let Some(dot) = s.find('.') {
         if s.ends_with('Z') {
             return format!("{}Z", &s[..dot]);
@@ -114,26 +124,40 @@ fn truncate_rfc3339_seconds(s: &str) -> String {
     s.to_string()
 }
 
-fn parse_modules(with: Option<&str>) -> Result<Vec<String>, Box<dyn std::error::Error>> {
-    let Some(raw) = with else {
-        return Ok(Vec::new());
-    };
+fn parse_modules(
+    harness: Option<&str>,
+    with: Option<&str>,
+) -> Result<Vec<String>, Box<dyn std::error::Error>> {
     let valid = embed::module_names();
     let mut out = Vec::new();
-    for part in raw.split(',') {
-        let mod_name = part.trim();
-        if mod_name.is_empty() {
-            continue;
+
+    for (label, raw, allowed) in [
+        ("harness", harness, HARNESS_MODULES),
+        ("module", with, WORKFLOW_MODULES),
+    ] {
+        let Some(raw) = raw else { continue };
+        for part in raw.split(',') {
+            let mod_name = part.trim();
+            if mod_name.is_empty() {
+                continue;
+            }
+            // Back-compat: allow harness names in --with
+            let ok = allowed.contains(&mod_name)
+                || (label == "module" && HARNESS_MODULES.contains(&mod_name));
+            if !ok || !valid.contains(mod_name) {
+                let list = if label == "harness" {
+                    HARNESS_MODULES.join(" ")
+                } else {
+                    let mut all: Vec<&str> = WORKFLOW_MODULES.to_vec();
+                    all.extend_from_slice(HARNESS_MODULES);
+                    all.join(" ")
+                };
+                return Err(format!("ledgibly: unknown {label} {mod_name} (valid: {list})").into());
+            }
+            if !out.iter().any(|m| m == mod_name) {
+                out.push(mod_name.to_string());
+            }
         }
-        if !valid.contains(mod_name) {
-            let list: Vec<_> = valid.iter().cloned().collect();
-            return Err(format!(
-                "ledgibly: unknown module {mod_name} (valid: {})",
-                list.join(" ")
-            )
-            .into());
-        }
-        out.push(mod_name.to_string());
     }
     Ok(out)
 }
@@ -294,23 +318,6 @@ fn append_docs_index(target: &Path) -> io::Result<()> {
     Ok(())
 }
 
-fn make_checker_executable(path: &Path) -> io::Result<()> {
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        if path.is_file() {
-            let mut perms = fs::metadata(path)?.permissions();
-            perms.set_mode(0o755);
-            fs::set_permissions(path, perms)?;
-        }
-    }
-    #[cfg(not(unix))]
-    {
-        let _ = path;
-    }
-    Ok(())
-}
-
 fn link_hub_skills(target: &Path, also_claude: bool) -> Result<(), Box<dyn std::error::Error>> {
     let agents = target.join(".agents/skills");
     fs::create_dir_all(agents.parent().unwrap_or(target))?;
@@ -379,7 +386,7 @@ fn print_fill_me(target: &Path) -> io::Result<()> {
             continue;
         };
         for (i, line) in text.lines().enumerate() {
-            if line.contains("<fill me>") {
+            if line.contains("<fill me") {
                 let rel = path.strip_prefix(target).unwrap_or(&path);
                 println!("{}:{}:{line}", rel.display(), i + 1);
             }
@@ -414,9 +421,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn art_prepended_when_missing() {
-        assert_eq!(ensure_art_prefix("FE BE"), "ART FE BE");
-        assert_eq!(ensure_art_prefix("ART DOC QA"), "ART DOC QA");
+    fn first_prefix_picks_first() {
+        assert_eq!(first_prefix("FE BE"), "FE");
+        assert_eq!(first_prefix("ART DOC QA"), "ART");
+        assert_eq!(first_prefix(""), "ART");
     }
 
     #[test]
@@ -433,8 +441,22 @@ mod tests {
 
     #[test]
     fn parse_unknown_module_errors() {
-        let err = parse_modules(Some("nope")).unwrap_err().to_string();
+        let err = parse_modules(None, Some("nope")).unwrap_err().to_string();
         assert!(err.contains("unknown module"));
+    }
+
+    #[test]
+    fn harness_and_with_merge() {
+        let mods = parse_modules(Some("claude"), Some("rtk")).unwrap();
+        assert!(mods.contains(&"claude".to_string()));
+        assert!(mods.contains(&"rtk".to_string()));
+    }
+
+    #[test]
+    fn with_accepts_harness_back_compat() {
+        let mods = parse_modules(None, Some("claude,copilot")).unwrap();
+        assert!(mods.contains(&"claude".to_string()));
+        assert!(mods.contains(&"copilot".to_string()));
     }
 
     #[test]
