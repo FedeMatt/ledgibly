@@ -6,6 +6,11 @@ Living task list. Scope: [plan.md](plan.md). Statuses: `pending`, `in_progress`,
 
 | ID | Description | Dependencies | Status | Acceptance condition | Evidence |
 |---|---|---|---|---|---|
+| BP-036 | Port ledger_check.py to Rust as ledgibly check; drop Python checker | | done | ledgibly check matches former checker errors/warnings; template has no scripts/ledger_check.py; cargo test passes | src/check.rs; src/main.rs; tests/cli.rs; `cargo test --locked`; `cargo run -- check`; log 2026-12-10T14:35:31Z |
+| BP-037 | Simplify init flags, AGENTS.md defaults, and day-1 templates | BP-036 | done | --harness vs --with; first prefix seeds IDs; minimal AGENTS.md; no empty archive; fresh init has 0 check warnings | src/init.rs; src/main.rs; template/; skills/; `cargo test --locked`; log 2026-12-10T14:35:31Z |
+| BP-038 | Pure-Rust packaging: crates.io + GitHub Releases, drop maturin/PyPI | BP-036 | done | No pyproject.toml; CI is cargo-only; release.yml builds archives and cargo publish | Cargo.toml; .github/workflows/; `cargo test --locked`; log 2026-12-10T14:35:31Z |
+| DOC-020 | Docs/README for pure Rust install and ledgibly check | BP-036, BP-037, BP-038 | done | README leads with cargo binstall/install; docs cite BP-036–038 and QA-009 | README.md; plan.md; AGENTS.md; docs/01-framework.md; docs/02-harnesses.md; log 2026-12-10T14:35:31Z |
+| QA-009 | Replace tests/selftest.sh with Rust integration tests | BP-036, BP-037 | done | tests/cli.rs covers init/install-skills/check; no selftest.sh; cargo test --locked passes on all cases | tests/cli.rs; `cargo test --locked`; log 2026-12-10T14:35:31Z |
 | BP-035 | Cache-bust the PyPI shields badge so GitHub Camo shows the current version | BP-034 | done | GitHub README PyPI badge URL ends in .svg and Shields reports the published version | README.md img.shields.io/pypi/v/ledgibly.svg; curl shields SVG v0.1.3; log 2026-11-08T10:01:00Z |
 | BP-034 | Patch release v0.1.3 so PyPI ships hub-only adapters and review fixes | BP-030, BP-033, QA-007 | done | pypi.org/project/ledgibly/0.1.3 exists | tag v0.1.3; Release 42469027727; .github/workflows/release.yml; log 2026-11-08T09:55:57Z |
 | DOC-019 | Harness docs cite vendor URLs; plan.md records hub-only skills and no .cursor/skills link | | done | docs/02-harnesses.md path table cites Cursor, Claude, Codex, OpenCode, Copilot URLs with checked date; plan.md Architecture matches BP-028 and BP-030 | plan.md; docs/02-harnesses.md; docs/01-framework.md; `python3 template/scripts/ledger_check.py`; log 2026-11-08T09:14:37Z |
@@ -86,6 +91,16 @@ Multi-host or multi-OS notes live here as `### <ID>` subsections, not in the tab
 
 ## Chronological UTC Log
 
+Newest first. Older entries: [archive](implementation_ledger_archive.md).
+
+### 2026-12-10T14:35:31Z — Pure-Rust kit: check, settings, crates.io (BP-036, BP-037, BP-038, DOC-020, QA-009)
+
+- Added `ledgibly check` (`src/check.rs`); removed `template/scripts/ledger_check.py` and `tests/selftest.sh`.
+- Split `--harness` / `--with`; seed IDs use first `--prefixes` token; trimmed `template/AGENTS.md`; dropped empty archive from day-1 init.
+- Dropped `pyproject.toml`/maturin; CI is cargo-only; release builds GitHub archives + `cargo publish`. Version 0.2.0.
+- Docs/README/skills point at `cargo binstall` / `cargo install` and `ledgibly check`.
+- Verify: `cargo test --locked`; `cargo run -- check`.
+
 ### 2026-11-08T10:01:00Z — Cache-bust PyPI badge for GitHub README (BP-035)
 
 - GitHub Camo was serving a cached Shields SVG for 0.1.2. Badge src is now img.shields.io/pypi/v/ledgibly.svg so Camo fetches a new asset. PyPI and Shields already report 0.1.3.
@@ -93,8 +108,6 @@ Multi-host or multi-OS notes live here as `### <ID>` subsections, not in the tab
 ### 2026-11-08T09:55:57Z — Published patch release v0.1.3 (BP-034)
 
 - PyPI has 0.1.3 wheels (linux x86_64/aarch64, macos arm64/x86_64, win_amd64) plus sdist. Release Actions run https://github.com/FedeMatt/ledgibly/actions/runs/42469027727 succeeded after installing maturin from PyPI (GitHub Releases 504 broke maturin-action). Tag `v0.1.3` at c1e0309.
-
-Newest first. Older entries: [archive](implementation_ledger_archive.md).
 
 ### 2026-11-08T09:29:33Z — Started patch release v0.1.3 (BP-034)
 

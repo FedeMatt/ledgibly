@@ -28,7 +28,7 @@ Default order. Profile `extra priorities` append after these; they do not replac
 
 ## Verification
 
-Use the environment's installed tools without upgrading dependencies. Run the profile `verify` commands. Skip commands the profile marks as not required. If `scripts/ledger_check.py` exists, run it.
+Use the environment's installed tools without upgrading dependencies. Run the profile `verify` commands. Skip commands the profile marks as not required. Also run `ledgibly check` when the ledger may have changed.
 
 Report only reproducible findings. For each finding, give severity, an exact file and line, the failure mode, and the smallest credible fix. Separate verified defects from test gaps and future-scope items.
 
